@@ -49,7 +49,10 @@ class MultiTaskLoss(nn.Module):
             w = self.class_weights.get(t)
             if w is not None:
                 w = w.to(device=outputs[t].device, dtype=outputs[t].dtype)
-            loss = F.cross_entropy(outputs[t], targets[t].long(), weight=w)
+            target = targets[t].long()
+            active = target[target != -100]
+            reduction = "sum" if w is not None and not w[active].sum() else "mean"
+            loss = F.cross_entropy(outputs[t], target, weight=w, reduction=reduction)
             total = total + self.task_weights.get(t, 1.0) * loss
             logs[t] = float(loss.detach())
         for t in BINARY_TASKS:

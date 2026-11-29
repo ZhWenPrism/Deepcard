@@ -106,13 +106,22 @@ def ensemble_predict(models, X, device="cpu", batch_size=512):
     for start in range(0, len(X), batch_size):
         end = start + batch_size
         batch = torch.as_tensor(X[start:end], dtype=torch.float32, device=device)
-        probabilities = {task: [] for task in MULTICLASS_TASKS + BINARY_TASKS}
+        probabilities = {task: np.zeros_like(predictions[task][start:end])
+                         for task in MULTICLASS_TASKS + BINARY_TASKS}
         for model in models:
             outputs, _ = model(batch)
+            tasks = MULTICLASS_TASKS + BINARY_TASKS
+            for task in tasks:
+                logits = outputs.get(task)
+                expected = (len(batch), NUM_SEVERITY) if task in MULTICLASS_TASKS else (len(batch),)
+                if not isinstance(logits, torch.Tensor) or tuple(logits.shape) != expected:
+                    raise ValueError(f"{task}: ensemble logits must have shape {expected}")
+            if not torch.stack([torch.isfinite(outputs[task]).all() for task in tasks]).all():
+                raise ValueError("ensemble logits must be finite")
             for task in MULTICLASS_TASKS:
-                probabilities[task].append(torch.softmax(outputs[task], dim=1).cpu().numpy())
+                probabilities[task] += torch.softmax(outputs[task], dim=1).cpu().numpy()
             for task in BINARY_TASKS:
-                probabilities[task].append(torch.sigmoid(outputs[task]).cpu().numpy())
+                probabilities[task] += torch.sigmoid(outputs[task]).cpu().numpy()
         for task, values in probabilities.items():
-            predictions[task][start:end] = np.mean(values, axis=0)
+            predictions[task][start:end] = values / len(models)
     return predictions
