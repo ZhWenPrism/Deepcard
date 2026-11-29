@@ -109,6 +109,14 @@ def ensemble_predict(models, X, device="cpu", batch_size=512):
         probabilities = {task: [] for task in MULTICLASS_TASKS + BINARY_TASKS}
         for model in models:
             outputs, _ = model(batch)
+            tasks = MULTICLASS_TASKS + BINARY_TASKS
+            for task in tasks:
+                logits = outputs.get(task)
+                expected = (len(batch), NUM_SEVERITY) if task in MULTICLASS_TASKS else (len(batch),)
+                if not isinstance(logits, torch.Tensor) or tuple(logits.shape) != expected:
+                    raise ValueError(f"{task}: ensemble logits must have shape {expected}")
+            if not torch.stack([torch.isfinite(outputs[task]).all() for task in tasks]).all():
+                raise ValueError("ensemble logits must be finite")
             for task in MULTICLASS_TASKS:
                 probabilities[task].append(torch.softmax(outputs[task], dim=1).cpu().numpy())
             for task in BINARY_TASKS:
