@@ -61,6 +61,9 @@ def load_xy(csv_path):
 
 def add_gaussian_noise(x: torch.Tensor, std: float = TRAIN["gaussian_noise_std"]):
     """Augmentation: inject Gaussian noise to simulate measurement uncertainty."""
+    std = float(std)
+    if not np.isfinite(std) or std < 0:
+        raise ValueError("noise std must be finite and non-negative")
     return x + torch.randn_like(x) * std
 
 
