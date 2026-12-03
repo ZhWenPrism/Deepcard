@@ -42,6 +42,9 @@ class MultiTaskLoss(nn.Module):
         if any(not isfinite(w) or w < 0 for w in resolved) or not any(w > 0 for w in resolved):
             raise ValueError("task weights must be finite non-negative values with a positive weight")
 
+        self.class_weights = {task: value.detach().clone() for task, value in self.class_weights.items()}
+        self.pos_weights = {task: value.detach().clone() for task, value in self.pos_weights.items()}
+
     def forward(self, outputs, targets):
         total = 0.0
         logs = {}

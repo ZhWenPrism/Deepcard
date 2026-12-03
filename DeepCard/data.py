@@ -1,4 +1,7 @@
 """Dataset, fixed feature ordering, augmentation, and SMOTE oversampling."""
+import csv
+from collections import Counter
+
 import numpy as np
 import pandas as pd
 import torch
@@ -49,6 +52,25 @@ def order_features(df: pd.DataFrame) -> np.ndarray:
 
 def load_xy(csv_path):
     """Load a labeled cohort CSV for the training and evaluation entry points."""
+    def read_header(handle):
+        lines = (line.decode("utf-8") if isinstance(line, bytes) else line for line in handle)
+        header = next(csv.reader(lines), [])
+        if header:
+            header[0] = header[0].removeprefix("\ufeff")
+        return header
+
+    if hasattr(csv_path, "read"):
+        position = csv_path.tell()
+        try:
+            header = read_header(csv_path)
+        finally:
+            csv_path.seek(position)
+    else:
+        with open(csv_path, encoding="utf-8-sig", newline="") as handle:
+            header = read_header(handle)
+    duplicates = [name for name, count in Counter(header).items() if count > 1]
+    if duplicates:
+        raise ValueError(f"Duplicate CSV columns: {duplicates}")
     frame = add_derived_features(pd.read_csv(csv_path))
     tasks = MULTICLASS_TASKS + BINARY_TASKS
     missing = [task for task in tasks if task not in frame.columns]
