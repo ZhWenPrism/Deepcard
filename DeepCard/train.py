@@ -119,9 +119,15 @@ def ensemble_predict(models, X, device="cpu", batch_size=512):
             if not torch.stack([torch.isfinite(outputs[task]).all() for task in tasks]).all():
                 raise ValueError("ensemble logits must be finite")
             for task in MULTICLASS_TASKS:
-                probabilities[task] += torch.softmax(outputs[task], dim=1).cpu().numpy()
+                logits = outputs[task]
+                if logits.dtype in (torch.float16, torch.bfloat16):
+                    logits = logits.float()
+                probabilities[task] += torch.softmax(logits, dim=1).cpu().numpy()
             for task in BINARY_TASKS:
-                probabilities[task] += torch.sigmoid(outputs[task]).cpu().numpy()
+                logits = outputs[task]
+                if logits.dtype in (torch.float16, torch.bfloat16):
+                    logits = logits.float()
+                probabilities[task] += torch.sigmoid(logits).cpu().numpy()
         for task, values in probabilities.items():
             predictions[task][start:end] = values / len(models)
     return predictions

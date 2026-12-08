@@ -4,6 +4,7 @@ from collections import Counter
 
 import numpy as np
 import pandas as pd
+from pandas.io.common import get_handle
 import torch
 from torch.utils.data import Dataset
 
@@ -66,8 +67,8 @@ def load_xy(csv_path):
         finally:
             csv_path.seek(position)
     else:
-        with open(csv_path, encoding="utf-8-sig", newline="") as handle:
-            header = read_header(handle)
+        with get_handle(csv_path, "r", encoding="utf-8-sig", compression="infer") as handles:
+            header = read_header(handles.handle)
     duplicates = [name for name, count in Counter(header).items() if count > 1]
     if duplicates:
         raise ValueError(f"Duplicate CSV columns: {duplicates}")
