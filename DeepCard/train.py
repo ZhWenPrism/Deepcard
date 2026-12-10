@@ -47,7 +47,12 @@ def _train_epoch(model, loader, criterion, optimizer, device, noise_std):
         optimizer.zero_grad()
         out, _ = model(X)
         loss, _ = criterion(out, y)
+        if not torch.isfinite(loss):
+            raise ValueError("training loss must be finite")
         loss.backward()
+        if any(parameter.grad is not None and not torch.isfinite(parameter.grad).all()
+               for parameter in model.parameters()):
+            raise ValueError("training gradients must be finite")
         optimizer.step()
 
 
