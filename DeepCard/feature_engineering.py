@@ -54,6 +54,8 @@ def add_derived_features(df: pd.DataFrame) -> pd.DataFrame:
 
 
 def _scaler_statistics(mean, std):
+    if np.iscomplexobj(mean) or np.iscomplexobj(std):
+        raise ValueError("scaler statistics must contain real values")
     mean, std = np.asarray(mean, dtype=float), np.asarray(std, dtype=float)
     if (mean.ndim != 1 or not mean.size or std.shape != mean.shape
             or not np.isfinite(mean).all() or not np.isfinite(std).all() or np.any(std <= 0)):
@@ -69,6 +71,8 @@ class ZScoreScaler:
         self.std_ = None
 
     def fit(self, X):
+        if np.iscomplexobj(X):
+            raise ValueError("features must contain real values")
         X = np.asarray(X, dtype=float)
         if X.ndim != 2 or not X.shape[0] or not X.shape[1] or np.isinf(X).any():
             raise ValueError("fit requires a non-empty two-dimensional matrix without infinite values")
@@ -85,6 +89,8 @@ class ZScoreScaler:
         if self.mean_ is None or self.std_ is None:
             raise ValueError("the scaler must be fitted before transform")
         mean, std = _scaler_statistics(self.mean_, self.std_)
+        if np.iscomplexobj(X):
+            raise ValueError("features must contain real values")
         X = np.asarray(X, dtype=float)
         if X.ndim != 2 or X.shape[1] != len(mean) or np.isinf(X).any():
             raise ValueError("transform requires a matrix with the fitted feature width and no infinite values")
