@@ -10,6 +10,8 @@ else:
 
 
 def feature_matrix(X):
+    if np.iscomplexobj(X):
+        raise ValueError("features must contain real values")
     X = np.asarray(X, dtype=np.float32)
     if X.ndim != 2 or not len(X) or X.shape[1] != len(FEATURE_ORDER) or not np.isfinite(X).all():
         raise ValueError("features must be a finite non-empty matrix with 39 columns")
