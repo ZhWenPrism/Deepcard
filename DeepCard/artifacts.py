@@ -19,13 +19,13 @@ def _checkpoint_names(names):
 
 def load_scaler(path):
     if __package__:
-        from .feature_engineering import ZScoreScaler
+        from .scaling import ZScoreScaler
     else:
-        from feature_engineering import ZScoreScaler
+        from scaling import ZScoreScaler
 
     class ScalerUnpickler(pickle.Unpickler):
         def find_class(self, module, name):
-            if module in {"feature_engineering", "DeepCard.feature_engineering"} and name == "ZScoreScaler":
+            if module in {"feature_engineering", "DeepCard.feature_engineering", "scaling", "DeepCard.scaling"} and name == "ZScoreScaler":
                 return ZScoreScaler
             return super().find_class(module, name)
 

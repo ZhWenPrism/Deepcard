@@ -21,6 +21,12 @@ Each record stores `artifact_id`, parent IDs, Git revision, schema and registry 
 
 Performance and interpretability artifacts must reference the same checkpoint, feature order, task definitions, and cohort version. External-validation outputs never become parents of training or threshold-selection artifacts.
 
+## Scaler serialization
+
+Z-score statistics and transforms are defined in [DeepCard/scaling.py](../DeepCard/scaling.py).
+Artifact loading resolves both the current scaling module and the earlier feature_engineering module paths.
+The ZScoreScaler import from feature_engineering remains available.
+
 ## Integrity checks
 
 - All 17 tasks map to the frozen registry.
