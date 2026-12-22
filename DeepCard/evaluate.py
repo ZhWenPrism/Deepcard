@@ -28,9 +28,15 @@ def _classification_metrics(y_true, y_pred):
                 f1=f1, accuracy=acc)
 
 
+def _probability_array(values):
+    if np.iscomplexobj(values):
+        raise ValueError("probabilities must contain real values")
+    return np.asarray(values, dtype=float)
+
+
 def binary_metrics(y_true, y_prob, threshold=0.5):
     y_true = label_vector(y_true, 2)
-    y_prob = np.asarray(y_prob, dtype=float)
+    y_prob = _probability_array(y_prob)
     if (y_prob.shape != y_true.shape or not np.isfinite(y_prob).all()
             or (y_prob < 0).any() or (y_prob > 1).any()):
         raise ValueError("binary probabilities must be aligned finite values in [0, 1]")
@@ -54,7 +60,7 @@ def bootstrap_ci(y_true, y_prob, metric="auc", n=BOOTSTRAP_N, seed=SEED):
         raise ValueError(f"unknown binary metric: {metric}")
     rng = np.random.default_rng(seed)
     y_true = np.asarray(y_true, dtype=np.int64)
-    y_prob = np.asarray(y_prob, dtype=float)
+    y_prob = _probability_array(y_prob)
     predicted = (y_prob >= 0.5).astype(int)
     vals = []
     for _ in range(n):
@@ -72,7 +78,7 @@ def bootstrap_ci(y_true, y_prob, metric="auc", n=BOOTSTRAP_N, seed=SEED):
 
 def multiclass_accuracy(y_true, y_prob):
     y_true = label_vector(y_true, NUM_SEVERITY)
-    y_prob = np.asarray(y_prob, dtype=float)
+    y_prob = _probability_array(y_prob)
     if (y_prob.shape != (len(y_true), NUM_SEVERITY) or not np.isfinite(y_prob).all()
             or (y_prob < 0).any() or (y_prob > 1).any()
             or not np.allclose(y_prob.sum(axis=1), 1.0, rtol=0, atol=1e-6)):

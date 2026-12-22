@@ -20,6 +20,19 @@ else:
     from validation import label_vector
 
 
+def _severity_targets(values, logits, task):
+    message = f"{task}: severity targets must be aligned integer class IDs or -100"
+    if not isinstance(values, torch.Tensor) or values.is_complex():
+        raise ValueError(message)
+    checked = values if values.is_floating_point() else values.float()
+    if (checked.ndim != 1 or checked.shape[0] != logits.shape[0] or not checked.numel()
+            or not torch.isfinite(checked).all()
+            or ((checked != -100) & ((checked < 0) | (checked >= NUM_SEVERITY)
+                                    | (checked != checked.trunc()))).any()):
+        raise ValueError(message)
+    return values.long()
+
+
 class MultiTaskLoss(nn.Module):
     def __init__(self, class_weights=None, pos_weights=None, task_weights=None):
         super().__init__()
@@ -49,21 +62,35 @@ class MultiTaskLoss(nn.Module):
         total = 0.0
         logs = {}
         for t in MULTICLASS_TASKS:
+            if self.task_weights.get(t, 1.0) == 0:
+                logs[t] = 0.0
+                continue
+            logits = outputs[t]
+            if logits.dtype in (torch.float16, torch.bfloat16):
+                logits = logits.float()
             w = self.class_weights.get(t)
             if w is not None:
-                w = w.to(device=outputs[t].device, dtype=outputs[t].dtype)
-            target = targets[t].long()
+                w = w.to(device=logits.device, dtype=logits.dtype)
+            target = _severity_targets(targets[t], logits, t)
             active = target[target != -100]
-            reduction = "sum" if w is not None and not w[active].sum() else "mean"
-            loss = F.cross_entropy(outputs[t], target, weight=w, reduction=reduction)
+            if not active.numel() or (w is not None and not w[active].sum()):
+                loss = logits[..., :0].sum()
+            else:
+                loss = F.cross_entropy(logits, target, weight=w)
             total = total + self.task_weights.get(t, 1.0) * loss
             logs[t] = float(loss.detach())
         for t in BINARY_TASKS:
+            if self.task_weights.get(t, 1.0) == 0:
+                logs[t] = 0.0
+                continue
+            logits = outputs[t]
+            if logits.dtype in (torch.float16, torch.bfloat16):
+                logits = logits.float()
             pw = self.pos_weights.get(t)
             if pw is not None:
-                pw = pw.to(device=outputs[t].device, dtype=outputs[t].dtype)
+                pw = pw.to(device=logits.device, dtype=logits.dtype)
             loss = F.binary_cross_entropy_with_logits(
-                outputs[t], targets[t].to(dtype=outputs[t].dtype), pos_weight=pw)
+                logits, targets[t].to(dtype=logits.dtype), pos_weight=pw)
             total = total + self.task_weights.get(t, 1.0) * loss
             logs[t] = float(loss.detach())
         return total, logs
