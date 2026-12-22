@@ -49,6 +49,9 @@ class MultiTaskLoss(nn.Module):
         total = 0.0
         logs = {}
         for t in MULTICLASS_TASKS:
+            if self.task_weights.get(t, 1.0) == 0:
+                logs[t] = 0.0
+                continue
             w = self.class_weights.get(t)
             if w is not None:
                 w = w.to(device=outputs[t].device, dtype=outputs[t].dtype)
@@ -59,6 +62,9 @@ class MultiTaskLoss(nn.Module):
             total = total + self.task_weights.get(t, 1.0) * loss
             logs[t] = float(loss.detach())
         for t in BINARY_TASKS:
+            if self.task_weights.get(t, 1.0) == 0:
+                logs[t] = 0.0
+                continue
             pw = self.pos_weights.get(t)
             if pw is not None:
                 pw = pw.to(device=outputs[t].device, dtype=outputs[t].dtype)
