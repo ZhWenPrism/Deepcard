@@ -20,6 +20,19 @@ else:
     from validation import label_vector
 
 
+def _severity_targets(values, logits, task):
+    message = f"{task}: severity targets must be aligned integer class IDs or -100"
+    if not isinstance(values, torch.Tensor) or values.is_complex():
+        raise ValueError(message)
+    checked = values if values.is_floating_point() else values.float()
+    if (checked.ndim != 1 or checked.shape[0] != logits.shape[0] or not checked.numel()
+            or not torch.isfinite(checked).all()
+            or ((checked != -100) & ((checked < 0) | (checked >= NUM_SEVERITY)
+                                    | (checked != checked.trunc()))).any()):
+        raise ValueError(message)
+    return values.long()
+
+
 class MultiTaskLoss(nn.Module):
     def __init__(self, class_weights=None, pos_weights=None, task_weights=None):
         super().__init__()
@@ -55,7 +68,7 @@ class MultiTaskLoss(nn.Module):
             w = self.class_weights.get(t)
             if w is not None:
                 w = w.to(device=outputs[t].device, dtype=outputs[t].dtype)
-            target = targets[t].long()
+            target = _severity_targets(targets[t], outputs[t], t)
             active = target[target != -100]
             if not active.numel() or (w is not None and not w[active].sum()):
                 loss = outputs[t][..., :0].sum()
