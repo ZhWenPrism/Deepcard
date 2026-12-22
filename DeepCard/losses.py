@@ -65,26 +65,32 @@ class MultiTaskLoss(nn.Module):
             if self.task_weights.get(t, 1.0) == 0:
                 logs[t] = 0.0
                 continue
+            logits = outputs[t]
+            if logits.dtype in (torch.float16, torch.bfloat16):
+                logits = logits.float()
             w = self.class_weights.get(t)
             if w is not None:
-                w = w.to(device=outputs[t].device, dtype=outputs[t].dtype)
-            target = _severity_targets(targets[t], outputs[t], t)
+                w = w.to(device=logits.device, dtype=logits.dtype)
+            target = _severity_targets(targets[t], logits, t)
             active = target[target != -100]
             if not active.numel() or (w is not None and not w[active].sum()):
-                loss = outputs[t][..., :0].sum()
+                loss = logits[..., :0].sum()
             else:
-                loss = F.cross_entropy(outputs[t], target, weight=w)
+                loss = F.cross_entropy(logits, target, weight=w)
             total = total + self.task_weights.get(t, 1.0) * loss
             logs[t] = float(loss.detach())
         for t in BINARY_TASKS:
             if self.task_weights.get(t, 1.0) == 0:
                 logs[t] = 0.0
                 continue
+            logits = outputs[t]
+            if logits.dtype in (torch.float16, torch.bfloat16):
+                logits = logits.float()
             pw = self.pos_weights.get(t)
             if pw is not None:
-                pw = pw.to(device=outputs[t].device, dtype=outputs[t].dtype)
+                pw = pw.to(device=logits.device, dtype=logits.dtype)
             loss = F.binary_cross_entropy_with_logits(
-                outputs[t], targets[t].to(dtype=outputs[t].dtype), pos_weight=pw)
+                logits, targets[t].to(dtype=logits.dtype), pos_weight=pw)
             total = total + self.task_weights.get(t, 1.0) * loss
             logs[t] = float(loss.detach())
         return total, logs
