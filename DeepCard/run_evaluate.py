@@ -11,14 +11,14 @@ import torch
 if __package__:
     from .artifacts import checkpoint_paths, load_scaler
     from .config import MODEL
-    from .data import load_xy
+    from .cohort_io import load_xy
     from .model import DeepCard
     from .train import ensemble_predict
     from .evaluate import evaluate_all
 else:
     from artifacts import checkpoint_paths, load_scaler
     from config import MODEL
-    from data import load_xy
+    from cohort_io import load_xy
     from model import DeepCard
     from train import ensemble_predict
     from evaluate import evaluate_all

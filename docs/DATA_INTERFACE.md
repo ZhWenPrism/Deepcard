@@ -13,6 +13,12 @@ DeepCard consumes pre-measured echocardiographic parameters. This contract does 
 | Cohort metadata | Internal or external cohort and patient-level split assignment |
 | Provenance | Measurement protocol, schema version, and label-review version |
 
+## CSV reader
+
+Labeled CSV parsing and feature ordering are defined in [DeepCard/cohort_io.py](../DeepCard/cohort_io.py),
+separate from the PyTorch dataset and augmentation code. The load_xy and order_features imports from
+DeepCard.data remain available. The reader accepts compressed CSV paths and seekable text streams.
+
 ## Task registry
 
 The registry maps every task to its type, allowed labels, loss, output activation, evaluation metrics, and decision threshold. Changes to label order or severity definitions require a new registry version.

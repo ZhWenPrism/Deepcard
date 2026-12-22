@@ -10,12 +10,12 @@ import torch
 
 if __package__:
     from .feature_engineering import ZScoreScaler
-    from .data import load_xy
+    from .cohort_io import load_xy
     from .train import cross_validate
     from .artifacts import save_ensemble
 else:
     from feature_engineering import ZScoreScaler
-    from data import load_xy
+    from cohort_io import load_xy
     from train import cross_validate
     from artifacts import save_ensemble
 
