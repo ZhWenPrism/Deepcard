@@ -22,7 +22,8 @@ def label_vector(values, num_classes, name="labels"):
     if isinstance(num_classes, (bool, np.bool_)) or not isinstance(num_classes, Integral) or num_classes < 1:
         raise ValueError("num_classes must be a positive integer")
     values = np.asarray(values)
-    if values.ndim != 1 or not len(values) or not np.isin(values, np.arange(num_classes)).all():
+    if (np.iscomplexobj(values) or values.ndim != 1 or not len(values)
+            or not np.isin(values, np.arange(num_classes)).all()):
         raise ValueError(f"{name} must be a non-empty integer label vector in [0, {num_classes - 1}]")
     return values.astype(np.int64)
 
