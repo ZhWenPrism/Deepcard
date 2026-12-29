@@ -18,6 +18,7 @@ if __package__:
     from .data import EchoDataset, add_gaussian_noise
     from .validation import feature_matrix, training_labels
     from .prediction import ensemble_predict
+    from .optimization import _make_loss, _train_epoch
 else:
     from config import (MULTICLASS_TASKS, BINARY_TASKS, NUM_SEVERITY,
                         MODEL, TRAIN, SEED)
@@ -26,36 +27,7 @@ else:
     from data import EchoDataset, add_gaussian_noise
     from validation import feature_matrix, training_labels
     from prediction import ensemble_predict
-
-
-def _make_loss(labels):
-    """Build a MultiTaskLoss with inverse-frequency weights from the labels."""
-    class_weights, pos_weights = {}, {}
-    for t in MULTICLASS_TASKS:
-        class_weights[t] = compute_class_weights(labels[t], NUM_SEVERITY)
-    for t in BINARY_TASKS:
-        y = np.asarray(labels[t]).astype(int)
-        n_pos = max(int(y.sum()), 1)
-        n_neg = max(len(y) - int(y.sum()), 1)
-        pos_weights[t] = torch.tensor([n_neg / n_pos], dtype=torch.float32)
-    return MultiTaskLoss(class_weights, pos_weights)
-
-
-def _train_epoch(model, loader, criterion, optimizer, device, noise_std):
-    model.train()
-    for X, y in loader:
-        X = add_gaussian_noise(X.to(device), noise_std)      # augmentation
-        y = {t: v.to(device) for t, v in y.items()}
-        optimizer.zero_grad()
-        out, _ = model(X)
-        loss, _ = criterion(out, y)
-        if not torch.isfinite(loss):
-            raise ValueError("training loss must be finite")
-        loss.backward()
-        if any(parameter.grad is not None and not torch.isfinite(parameter.grad).all()
-               for parameter in model.parameters()):
-            raise ValueError("training gradients must be finite")
-        optimizer.step()
+    from optimization import _make_loss, _train_epoch
 
 
 def cross_validate(X, labels, device="cpu"):

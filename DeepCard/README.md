@@ -30,7 +30,12 @@ DeepCard/
 ├── data.py                 # dataset, fixed feature ordering, augmentation, SMOTE + physiological filter
 ├── model.py                # DeepCard: residual 1-D CNN + multi-head attention + multi-task heads
 ├── losses.py               # weighted multi-task loss (class/positive weights)
-├── train.py                # stratified 5-fold CV, Adam + cosine annealing + L2, ensemble
+├── train.py                # stratified 5-fold cross-validation
+├── optimization.py         # fold-local weights and finite training updates
+├── prediction.py           # batched fold-probability averaging
+├── artifacts.py            # checkpoint publication and rollback
+├── ensemble_manifest.py    # fold membership and manifest I/O
+├── scaler_io.py            # package and legacy scaler loading
 ├── evaluate.py             # sensitivity/specificity/precision/F1/accuracy/AUC + bootstrap 95% CI
 ├── interpret.py            # SHAP global/local feature importance
 ├── run_train.py            # CLI: train + save ensemble
