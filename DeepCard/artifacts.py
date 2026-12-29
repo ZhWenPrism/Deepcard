@@ -7,22 +7,6 @@ import shutil
 import tempfile
 
 
-def load_scaler(path):
-    if __package__:
-        from .scaling import ZScoreScaler
-    else:
-        from scaling import ZScoreScaler
-
-    class ScalerUnpickler(pickle.Unpickler):
-        def find_class(self, module, name):
-            if module in {"feature_engineering", "DeepCard.feature_engineering", "scaling", "DeepCard.scaling"} and name == "ZScoreScaler":
-                return ZScoreScaler
-            return super().find_class(module, name)
-
-    with open(path, "rb") as handle:
-        return ScalerUnpickler(handle).load()
-
-
 def save_ensemble(directory, models, scaler):
     import torch
 
@@ -81,5 +65,7 @@ def save_ensemble(directory, models, scaler):
 
 if __package__:
     from .ensemble_manifest import _checkpoint_names, checkpoint_paths, write_checkpoint_manifest
+    from .scaler_io import load_scaler
 else:
     from ensemble_manifest import _checkpoint_names, checkpoint_paths, write_checkpoint_manifest
+    from scaler_io import load_scaler
