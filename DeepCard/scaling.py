@@ -43,7 +43,11 @@ class ZScoreScaler:
         X = np.asarray(X, dtype=float)
         if X.ndim != 2 or X.shape[1] != len(mean) or np.isinf(X).any():
             raise ValueError("transform requires a matrix with the fitted feature width and no infinite values")
-        return (X - mean) / std
+        with np.errstate(over="ignore", invalid="ignore", divide="ignore"):
+            result = (X - mean) / std
+        if np.isinf(result).any():
+            raise ValueError("standardized features must remain finite where observed")
+        return result
 
     def fit_transform(self, X):
         return self.fit(X).transform(X)

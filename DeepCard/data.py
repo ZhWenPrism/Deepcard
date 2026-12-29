@@ -39,6 +39,9 @@ def add_gaussian_noise(x: torch.Tensor, std: float = TRAIN["gaussian_noise_std"]
     std = float(std)
     if not np.isfinite(std) or std < 0:
         raise ValueError("noise std must be finite and non-negative")
+    effective = torch.as_tensor(std, dtype=x.dtype, device=x.device)
+    if not torch.isfinite(effective) or (std > 0 and effective == 0):
+        raise ValueError("noise std must be representable in the feature dtype")
     return x + torch.randn_like(x) * std
 
 
