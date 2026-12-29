@@ -25,6 +25,9 @@ def order_features(df: pd.DataFrame) -> np.ndarray:
     duplicates = [f for f in FEATURE_ORDER if f in duplicates]
     if duplicates:
         raise ValueError(f"Duplicate required features: {duplicates}")
+    selected = df[FEATURE_ORDER].to_numpy()
+    if np.iscomplexobj(selected):
+        raise ValueError("measurements must contain real values")
     return df[FEATURE_ORDER].to_numpy(dtype=float)
 
 

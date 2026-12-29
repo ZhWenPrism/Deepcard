@@ -22,6 +22,8 @@ def add_derived_features(df: pd.DataFrame) -> pd.DataFrame:
     df = df.copy()
 
     def numeric(name):
+        if np.iscomplexobj(df[name].to_numpy()):
+            raise ValueError(f"{name}: measurements must contain real values")
         return df[name].astype(float)
 
     # Left-ventricular systolic function
