@@ -24,7 +24,11 @@ class OptimizationModuleContractTest(unittest.TestCase):
             torch.manual_seed(31)
             expected_batch = features + torch.randn_like(features) * .05
             expected_state = torch.random.get_rng_state()
-            expected = model.weight.detach() - .1 * expected_batch.sum()
+            reference = Model()
+            reference_optimizer = torch.optim.SGD(reference.parameters(), lr=.1)
+            (reference.weight * expected_batch).sum().backward()
+            reference_optimizer.step()
+            expected = reference.weight.detach()
             torch.manual_seed(31)
             train._train_epoch(model, [(features, {})], lambda output, targets: (output.sum(), {}), optimizer, "cpu", .05)
             torch.testing.assert_close(model.weight, expected, rtol=0, atol=0)
