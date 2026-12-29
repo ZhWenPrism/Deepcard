@@ -33,6 +33,15 @@ def _severity_targets(values, logits, task):
     return values.long()
 
 
+def _binary_targets(values, logits, task):
+    message = f"{task}: binary targets must be aligned 0/1 values"
+    if (not isinstance(values, torch.Tensor) or values.is_complex()
+            or values.ndim != 1 or values.shape != logits.shape or not values.numel()
+            or not torch.isfinite(values).all() or ((values != 0) & (values != 1)).any()):
+        raise ValueError(message)
+    return values.to(device=logits.device, dtype=logits.dtype)
+
+
 class MultiTaskLoss(nn.Module):
     def __init__(self, class_weights=None, pos_weights=None, task_weights=None):
         super().__init__()
@@ -90,7 +99,7 @@ class MultiTaskLoss(nn.Module):
             if pw is not None:
                 pw = pw.to(device=logits.device, dtype=logits.dtype)
             loss = F.binary_cross_entropy_with_logits(
-                logits, targets[t].to(dtype=logits.dtype), pos_weight=pw)
+                logits, _binary_targets(targets[t], logits, t), pos_weight=pw)
             total = total + self.task_weights.get(t, 1.0) * loss
             logs[t] = float(loss.detach())
         return total, logs
